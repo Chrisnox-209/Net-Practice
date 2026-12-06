@@ -275,6 +275,35 @@ function dl_config()
 }
 
 
+// apply fn(input, default_value) on every editable box of the board
+function for_each_editable(fn)
+{
+    routes.forEach(elem => {
+	if (elem['route_edit'] == 'true') fn(document.getElementById('route_'+elem['rid']), elem['route']);
+	if (elem['gate_edit'] == 'true') fn(document.getElementById('gate_'+elem['rid']), elem['gate']);
+    });
+    ifs.forEach(elem => {
+	if (elem['type'] != 'std') return;
+	if (elem['ip_edit'] == 'true') fn(document.getElementById('ip_'+elem['if']), elem['ip']);
+	if (elem['mask_edit'] == 'true') fn(document.getElementById('mask_'+elem['if']), elem['mask']);
+    });
+}
+
+function erase_config()
+{
+    if (!confirm('Erase all editable values? All the boxes you can edit will be emptied.')) return;
+    for_each_editable((input, def) => { input.value = ''; });
+    all_goals();
+}
+
+function reset_config()
+{
+    if (!confirm('Reset all editable values to their default? Your current values will be lost.')) return;
+    for_each_editable((input, def) => { input.value = def; });
+    all_goals();
+}
+
+
 function show_goals(g)
 {
     g_sim_logs += '<br /><b><i style="color:#2020C0;">******* Goal ID '+g['id']+' ********</i></b>\n';
@@ -303,21 +332,25 @@ function all_goals()
     document.getElementById("goals_id").innerHTML = '<h2>Level '+level+': </h2>\n';
     var nb = 0;
 	goals.forEach(elem => nb += show_goals(elem));
-    document.getElementById("goals_id").innerHTML += '<input type=button value="Check again" onclick="all_goals();"> &nbsp; <input type=button value="Get my config" onclick="dl_config();">';
+    var next_btn = '';
     if (nb == goals.length)
     {
 		if (g_my_login != '')
 		{
 			if (level < 10)
-				document.getElementById("goals_id").innerHTML += " &nbsp; <input type=button value='Next level' onclick='window.location=\"level"+(level+1)+".html\";'>";
+				next_btn = " &nbsp; <input type=button value='Next level' onclick='window.location=\"level"+(level+1)+".html\";'>";
 			else
-				document.getElementById("goals_id").innerHTML += " &nbsp; <input type=button value='Complete!' onclick='window.location=\"end.html\";'>";
+				next_btn = " &nbsp; <input type=button value='Complete!' onclick='window.location=\"end.html\";'>";
 		}
 		else
 		{   // defense case
-			document.getElementById("goals_id").innerHTML += " &nbsp; <input type=button value='Next' onclick='window.location=next_eval();'>";
-		}		
+			next_btn = " &nbsp; <input type=button value='Next' onclick='window.location=next_eval();'>";
+		}
     }
+    document.getElementById("goals_id").innerHTML += '<div style="display:flex; justify-content:space-between;">'
+	+ '<div><input type=button value="Check again" onclick="all_goals();"> &nbsp; <input type=button value="Get my config" onclick="dl_config();">' + next_btn + '</div>'
+	+ '<div><input type=button value="Erase" onclick="erase_config();"> &nbsp; <input type=button value="Reset" onclick="reset_config();"></div>'
+	+ '</div>';
     document.getElementById("logs_id").innerHTML = g_sim_logs.replace(/\n/g, '<br />');
 }
 
